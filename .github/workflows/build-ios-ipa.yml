@@ -1,0 +1,93 @@
+name: Build DARENA06 v2 IPA
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "iOSApp/**"
+      - ".github/workflows/build-ios-ipa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: iOSApp
+        run: xcodegen generate
+
+      - name: Build unsigned ARM64 Release .app
+        working-directory: iOSApp
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project DARENA06.xcodeproj \
+            -scheme DARENA06 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Verify app bundle and package unsigned IPA
+        working-directory: iOSApp
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/DARENA06.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/DARENA06"
+          test -f "$APP_PATH/WebGame/index.html"
+          test -f "$APP_PATH/WebGame/three.min.js"
+          echo "=== Binary check ==="
+          file "$APP_PATH/DARENA06"
+          echo "=== Packaging IPA ==="
+          rm -rf ipa_stage "$GITHUB_WORKSPACE/DARENA06_v2.ipa"
+          mkdir -p ipa_stage/Payload
+          cp -R "$APP_PATH" ipa_stage/Payload/
+          (cd ipa_stage && zip -qry "$GITHUB_WORKSPACE/DARENA06_v2.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/DARENA06_v2.ipa"
+          unzip -l "$GITHUB_WORKSPACE/DARENA06_v2.ipa" | head -n 30
+
+      - name: Upload IPA as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DARENA06_v2-IPA
+          path: DARENA06_v2.ipa
+          if-no-files-found: error
+
+      - name: Publish GitHub Release with direct IPA download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.0
+          target_commitish: main
+          name: "DARENA06 v2.0.0 (Unsigned ARM64 IPA)"
+          body: |
+            ملف **DARENA06_v2.ipa** غير موقّع (Unsigned ARM64) مبني فعلياً على macOS عبر Xcode.
+            يعمل **100% بدون إنترنت** (يتضمن محرك Three.js ثلاثي الأبعاد محلياً) باللغة العربية وبوضع أفقي (Landscape).
+            قابل للتثبيت عبر **SideStore / AltStore / Sideloadly / ESign / Scarlet**.
+            يحتوي المستودع أيضاً على مشروع **Unity C#** الأصلي مع إصلاح الخط العربي ومسار GameCI للبناء المستقبلي.
+          files: DARENA06_v2.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

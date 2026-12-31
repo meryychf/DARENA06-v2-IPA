@@ -1,0 +1,37 @@
+name: DARENA06
+options:
+  bundleIdPrefix: com.darena06
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+targets:
+  DARENA06:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: DARENA06
+        excludes:
+          - WebGame
+      - path: DARENA06/WebGame
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: DARENA06
+        PRODUCT_BUNDLE_IDENTIFIER: com.darena06.game
+        MARKETING_VERSION: "2.0.0"
+        CURRENT_PROJECT_VERSION: "2"
+        INFOPLIST_FILE: DARENA06/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        ENABLE_BITCODE: "NO"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
+        SUPPORTS_MACCATALYST: "NO"
+        GENERATE_INFOPLIST_FILE: "NO"

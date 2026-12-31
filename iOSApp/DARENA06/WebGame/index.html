@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>DARENA06 — حياة فاتح في الجزائر</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#081c11;font-family:-apple-system,"SF Arabic","Geeza Pro","Helvetica Neue",sans-serif;color:#fff;touch-action:none;}
+  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;}
+  .hidden{display:none!important;}
+  /* Menu */
+  #menu{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,rgba(16,86,48,0.92),rgba(5,28,16,0.98));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:40;padding:20px;}
+  #menu h1{margin:0;font-size:clamp(42px,8vw,68px);letter-spacing:4px;font-weight:900;background:linear-gradient(180deg,#ffe066,#f59f00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 6px 24px rgba(0,0,0,0.4);direction:ltr;}
+  #menu .sub{font-size:clamp(18px,3.2vw,26px);font-weight:700;color:#e6f4ea;margin-bottom:8px;opacity:0.95;}
+  .mbtn{min-width:250px;padding:13px 28px;border:1px solid rgba(255,255,255,0.22);border-radius:14px;background:rgba(0,0,0,0.58);color:#fff;font-size:20px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.35);transition:transform .08s,background .12s;}
+  .mbtn:active{transform:scale(0.96);background:rgba(255,200,0,0.25);}
+  .mbtn.primary{background:linear-gradient(135deg,#0f7a3d,#0a5429);border-color:rgba(160,255,190,0.4);}
+  .mbtn:disabled{opacity:0.35;cursor:default;}
+  /* HUD */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10;}
+  .safe{position:absolute;inset:0;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+  #objective{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.68);border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:7px 18px;font-size:clamp(14px,2.2vw,18px);font-weight:800;text-align:center;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(6px);}
+  #stats{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:170px;display:flex;flex-direction:column;gap:4px;}
+  .stat-row{background:rgba(0,0,0,0.66);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:3px 9px;font-size:14px;font-weight:800;display:flex;justify-content:space-between;align-items:center;}
+  #money{color:#ffd43b;font-size:15px;}
+  #clock{direction:ltr;font-variant-numeric:tabular-nums;font-size:13px;justify-content:center;color:#d0ebff;}
+  .bar{position:relative;height:18px;background:rgba(0,0,0,0.65);border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,0.12);}
+  .bar>i{position:absolute;top:0;right:0;bottom:0;display:block;transition:width .18s linear;}
+  .bar>span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;font-weight:800;text-shadow:0 1px 2px #000;}
+  #radar-wrap{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:112px;height:112px;border-radius:14px;background:rgba(0,0,0,0.66);border:1.5px solid rgba(255,255,255,0.2);overflow:hidden;backdrop-filter:blur(6px);}
+  #radar{width:112px;height:112px;display:block;}
+  #speedo{position:absolute;top:128px;left:max(12px,env(safe-area-inset-left));width:112px;text-align:center;background:rgba(0,0,0,0.65);border-radius:8px;padding:3px 6px;font-size:13px;font-weight:800;color:#ffd43b;direction:ltr;}
+  /* Spot prompt */
+  #prompt{position:absolute;bottom:max(98px,calc(env(safe-area-inset-bottom) + 90px));left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);border:1.5px solid #ffd43b;border-radius:12px;padding:7px 18px;font-size:16px;font-weight:800;color:#fff;white-space:nowrap;}
+  /* Dialogue */
+  #dialogue{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(76vw,640px);background:rgba(0,0,0,0.88);border:1.5px solid rgba(255,212,59,0.7);border-radius:16px;padding:14px 20px;z-index:25;pointer-events:auto;cursor:pointer;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.5);}
+  #dialogue .txt{font-size:clamp(16px,2.5vw,21px);font-weight:800;line-height:1.45;}
+  #dialogue .hint{font-size:12px;color:#ffd43b;margin-top:4px;opacity:0.9;}
+  /* Touch Controls */
+  #touch-zone{position:fixed;inset:0;z-index:12;pointer-events:auto;}
+  #btns{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,74px);gap:10px;z-index:18;pointer-events:auto;}
+  .cbtn{width:74px;height:62px;border-radius:14px;border:1.5px solid rgba(255,255,255,0.28);background:rgba(0,0,0,0.58);color:#fff;font-size:15px;font-weight:800;font-family:inherit;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+  .cbtn.act{background:rgba(255,200,0,0.26);border-color:rgba(255,212,59,0.75);}
+  .cbtn.active{background:rgba(255,212,59,0.55);color:#000;}
+  #stick{position:fixed;width:128px;height:128px;border-radius:50%;border:2px solid rgba(255,255,255,0.32);background:rgba(255,255,255,0.10);pointer-events:none;z-index:15;transform:translate(-50%,-50%);}
+  #knob{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.65);border:2px solid #fff;left:50%;top:50%;transform:translate(-50%,-50%);}
+  /* Phone */
+  #phone{position:fixed;inset:0;background:rgba(0,0,0,0.62);display:flex;align-items:center;justify-content:center;z-index:35;pointer-events:auto;backdrop-filter:blur(4px);}
+  .phone-card{width:min(88vw,420px);background:#0c141d;border:2px solid rgba(255,255,255,0.2);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 16px 40px rgba(0,0,0,0.65);}
+  .phone-info{background:rgba(255,255,255,0.08);border-radius:11px;padding:9px 12px;font-size:15px;font-weight:700;text-align:center;}
+  .pbtn{border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.12);color:#fff;border-radius:11px;padding:10px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;}
+  .pbtn:active{background:rgba(255,212,59,0.35);}
+  .pbtn.close{background:rgba(200,45,45,0.55);}
+  #toast{position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 46px));left:50%;transform:translateX(-50%);background:rgba(15,122,61,0.92);padding:5px 14px;border-radius:10px;font-size:14px;font-weight:800;z-index:50;pointer-events:none;}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="touch-zone" class="hidden"></div>
+<div id="stick" class="hidden"><div id="knob"></div></div>
+
+<div id="hud" class="hidden">
+  <div id="radar-wrap"><canvas id="radar" width="112" height="112"></canvas></div>
+  <div id="speedo" class="hidden">0 km/h</div>
+  <div id="objective"></div>
+  <div id="stats">
+    <div class="stat-row" id="money"><span>12850 دج</span></div>
+    <div class="stat-row" id="clock">07:00</div>
+    <div class="bar"><i id="b-health" style="background:#e03131;width:100%"></i><span>الصحة</span></div>
+    <div class="bar"><i id="b-energy" style="background:#d9a400;width:80%"></i><span>الطاقة</span></div>
+    <div class="bar"><i id="b-hunger" style="background:#2f9e44;width:40%"></i><span>الشبعة</span></div>
+    <div class="bar"><i id="b-thirst" style="background:#1c7ed6;width:50%"></i><span>الما</span></div>
+  </div>
+  <div id="prompt" class="hidden"></div>
+</div>
+
+<div id="btns" class="hidden">
+  <button class="cbtn" id="btn-phone">هاتف</button>
+  <button class="cbtn" id="btn-jump">نقز</button>
+  <button class="cbtn" id="btn-run">جري</button>
+  <button class="cbtn act" id="btn-act">تفاعل</button>
+</div>
+
+<div id="dialogue" class="hidden">
+  <div class="txt" id="dlg-txt"></div>
+  <div class="hint">اضغط للمتابعة</div>
+</div>
+
+<div id="phone" class="hidden">
+  <div class="phone-card">
+    <div class="phone-info" id="ph-obj"></div>
+    <div class="phone-info" id="ph-msg" style="color:#ffe066"></div>
+    <button class="pbtn" id="ph-dep">حط 500 دج في البنك</button>
+    <button class="pbtn" id="ph-wd">اسحب 500 دج (الرصيد 0)</button>
+    <button class="pbtn" id="ph-save">احفظ اللعبة</button>
+    <button class="pbtn close" id="ph-close">سكر التيليفون</button>
+  </div>
+</div>
+
+<div id="menu">
+  <h1>DARENA06</h1>
+  <div class="sub">حياة فاتح في الجزائر</div>
+  <button class="mbtn primary" id="btn-new">لعبة جديدة</button>
+  <button class="mbtn" id="btn-load">كمل اللعبة</button>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const SAVE_KEY = 'darena06';
+  const HOME_SPAWN = { x: 0.5, y: 0.1, z: -4.5 };
+  const STREET_SPAWN = { x: 200, y: 0.1, z: 0 };
+  const TAXI_STOPS = [
+    { x: 204, z: 12 }, { x: 208, z: 46 }, { x: 204, z: 70 },
+    { x: 208, z: 105 }, { x: 204, z: 150 }, { x: 208, z: 210 }
+  ];
+
+  const COLORS = {
+    wall: 0xebe0c2, wood: 0x6b4224, white: 0xededed, red: 0x8c1f1f,
+    blue: 0x1a4099, green: 0x267333, grey: 0x737378, dark: 0x141417,
+    skin: 0xc28c69, yellow: 0xffc700, floor: 0xb89e80, asphalt: 0x999187,
+    sea: 0x0d66a6, sand: 0xedd18c, roof: 0xb35933
+  };
+
+  function haptic(kind) {
+    try { window.webkit?.messageHandlers?.haptic?.postMessage(kind || 'light'); } catch (_) {}
+  }
+
+  // Web Audio procedural SFX (mirrors Ambience.cs)
+  const Sfx = (() => {
+    let ctx = null, engineOsc = null, engineGain = null;
+    function ensure() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function coin() {
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(988, now);
+      o.frequency.setValueAtTime(1319, now + 0.08);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      o.connect(g).connect(c.destination);
+      o.start(now); o.stop(now + 0.26);
+    }
+    function step() {
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+      const buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.06), c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() - 0.5) * (1 - i / d.length) * 0.25;
+      const src = c.createBufferSource(); src.buffer = buf;
+      src.connect(c.destination); src.start(now);
+    }
+    function setEngine(on, ratio) {
+      if (!on) {
+        if (engineGain && ctx) engineGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+        return;
+      }
+      const c = ensure(); if (!c) return;
+      if (!engineOsc) {
+        engineOsc = c.createOscillator(); engineGain = c.createGain();
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.value = 55;
+        engineGain.gain.value = 0;
+        const filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 220;
+        engineOsc.connect(filt).connect(engineGain).connect(c.destination);
+        engineOsc.start();
+      }
+      engineOsc.frequency.setTargetAtTime(52 + ratio * 72, c.currentTime, 0.06);
+      engineGain.gain.setTargetAtTime(0.06, c.currentTime, 0.06);
+    }
+    return { ensure, coin, step, setEngine };
+  })();
+
+  // Three.js scene
+  const canvas = document.getElementById('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = false;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x80b8eb);
+  scene.fog = new THREE.Fog(0x80b8eb, 70, 250);
+
+  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 320);
+  const ambient = new THREE.AmbientLight(0x9999a0, 0.85);
+  scene.add(ambient);
+  const sun = new THREE.DirectionalLight(0xfff4d6, 1.0);
+  sun.position.set(40, 80, 30);
+  scene.add(sun);
+
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(h, 1);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Materials cache
+  const matCache = new Map();
+  function mat(color) {
+    let m = matCache.get(color);
+    if (!m) { m = new THREE.MeshLambertMaterial({ color }); matCache.set(color, m); }
+    return m;
+  }
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const sphGeo = new THREE.SphereGeometry(0.5, 14, 12);
+  const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
+
+  const colliders = []; // { minX, maxX, minY, maxY, minZ, maxZ, tag? }
+  const spots = [];
+  const movers = [];
+
+  function prim(geo, parent, x, y, z, sx, sy, sz, color, solid = true) {
+    const mesh = new THREE.Mesh(geo, mat(color));
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    parent.add(mesh);
+    if (solid && parent === homeGroup || solid && parent === streetGroup) {
+      colliders.push({
+        minX: x - sx / 2, maxX: x + sx / 2,
+        minY: y - sy / 2, maxY: y + sy / 2,
+        minZ: z - sz / 2, maxZ: z + sz / 2
+      });
+    }
+    return mesh;
+  }
+  function box(p, x, y, z, w, h, d, c, solid = true) { return prim(boxGeo, p, x, y, z, w, h, d, c, solid); }
+  function sph(p, x, y, z, w, h, d, c, solid = false) { return prim(sphGeo, p, x, y, z, w, h, d, c, solid); }
+
+  function lineWall(p, x1, z1, x2, z2, door, h = 2.6) {
+    const ax = x1, az = z1, bx = x2, bz = z2;
+    const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len, uz = dz / len;
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    if (door) {
+      seg(p, ax, az, mx - ux * 0.8, mz - uz * 0.8, h);
+      seg(p, mx + ux * 0.8, mz + uz * 0.8, bx, bz, h);
+    } else {
+      seg(p, ax, az, bx, bz, h);
+    }
+  }
+  function seg(p, ax, az, bx, bz, h) {
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    box(p, mx, h / 2, mz, Math.abs(bx - ax) + 0.15, h, Math.abs(bz - az) + 0.15, COLORS.wall, true);
+  }
+
+  function makePerson(p, x, z, top, legs, head, robe = false) {
+    const root = new THREE.Group();
+    root.position.set(x, 0, z);
+    p.add(root);
+    const body = new THREE.Group();
+    root.add(body);
+    box(body, 0, 1.15, 0, 0.46, 0.62, 0.26, top, false);
+    if (robe) box(body, 0, 0.55, 0, 0.48, 0.75, 0.3, top, false);
+    sph(body, 0, 1.64, 0, 0.28, 0.28, 0.28, COLORS.skin, false);
+    sph(body, 0, 1.73, -0.02, 0.31, 0.19, 0.31, head, false);
+
+    const legL = new THREE.Group(); legL.position.set(-0.12, 0.85, 0); body.add(legL);
+    box(legL, 0, -0.4, 0, 0.17, 0.8, 0.2, legs, false);
+    box(legL, 0, -0.81, 0.05, 0.18, 0.09, 0.3, COLORS.white, false);
+
+    const legR = new THREE.Group(); legR.position.set(0.12, 0.85, 0); body.add(legR);
+    box(legR, 0, -0.4, 0, 0.17, 0.8, 0.2, legs, false);
+    box(legR, 0, -0.81, 0.05, 0.18, 0.09, 0.3, COLORS.white, false);
+
+    const armL = new THREE.Group(); armL.position.set(-0.31, 1.43, 0); body.add(armL);
+    box(armL, 0, -0.29, 0, 0.13, 0.6, 0.15, top, false);
+
+    const armR = new THREE.Group(); armR.position.set(0.31, 1.43, 0); body.add(armR);
+    box(armR, 0, -0.29, 0, 0.13, 0.6, 0.15, top, false);
+
+    return { root, body, legL, legR, armL, armR, pose: 'stand', speed: 0, phase: 0 };
+  }
+
+  function animateRig(rig, dt, time) {
+    rig.phase += dt * rig.speed * 2.6;
+    const swing = rig.speed > 0.1 ? Math.sin(rig.phase) * Math.min(0.95, 0.24 * rig.speed) : Math.sin(time * 1.5) * 0.035;
+    const leg = rig.pose === 'sit' ? -1.48 : rig.speed > 0.1 ? swing : 0;
+    rig.legL.rotation.x = leg;
+    rig.legR.rotation.x = rig.pose === 'sit' ? -1.48 : -leg;
+    rig.armL.rotation.x = -swing;
+    rig.armR.rotation.x = swing;
+    if (rig.pose === 'lie') {
+      rig.body.rotation.set(-Math.PI / 2, Math.PI, 0);
+      rig.body.position.set(-0.8, 0.7, -0.8);
+    } else {
+      rig.body.rotation.set(0, 0, 0);
+      rig.body.position.set(0, rig.pose === 'sit' ? -0.35 : 0, 0);
+    }
+  }
+
+  function addSpot(x, z, label, act) { spots.push({ x, z, label, act }); }
+
+  // Game State
+  let data, playing = false, driving = null, lines = [], afterTalk = null, phoneOpen = false;
+  let saveTimer = 0, stepTimer = 0, raining = false, weatherNext = 120;
+  let carrying = false, fareIndex = 0, fareFrom = null, fareTarget = TAXI_STOPS[0];
+  let camYaw = 0, camPitch = 0.48, playerYaw = 0, playerVy = 0, playerGrounded = true;
+
+  function defaultData() {
+    return {
+      step: 0, money: 12850, shops: 0,
+      hunger: 40, thirst: 50, energy: 80, health: 100, hour: 7,
+      outside: false, fares: 0, bank: 0,
+      carX: 204, carZ: -8, carYaw: 0,
+      posX: -5.2, posY: 0.1, posZ: -3
+    };
+  }
+  data = defaultData();
+
+  function hasSave() { return !!localStorage.getItem(SAVE_KEY); }
+  function save() {
+    if (!playing) return;
+    data.posX = driving ? exitPoint(driving).x : player.root.position.x;
+    data.posY = driving ? 0.1 : Math.max(0.1, player.root.position.y);
+    data.posZ = driving ? exitPoint(driving).z : player.root.position.z;
+    data.carX = taxi.root.position.x;
+    data.carZ = taxi.root.position.z;
+    data.carYaw = taxi.root.rotation.y;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+  }
+
+  function say(then, ...texts) {
+    for (const t of texts) lines.push(t);
+    afterTalk = then || null;
+    updateDialogue();
+  }
+  function nextLine() {
+    if (!lines.length) return;
+    lines.shift();
+    haptic('light');
+    if (lines.length === 0 && afterTalk) {
+      const a = afterTalk; afterTalk = null; a();
+    }
+    updateDialogue();
+  }
+  function advance(from) {
+    if (data.step === from) { data.step++; save(); haptic('success'); }
+  }
+  function bits(v) { return (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1); }
+
+  function objective() {
+    switch (data.step) {
+      case 0: return 'نوض من الفراش';
+      case 1: return 'أهدر مع يماك في الكوزينة';
+      case 2: return 'أفطر مع والديك';
+      case 3: return 'أهدر مع باباك في الصالون';
+      case 4: return 'أخرج من الدار';
+      case 5: return 'حوس على خدمة في الحوانت ' + bits(data.shops) + '/3';
+      case 6: return 'القهواجي عيطلك، روح للقهوة';
+      case 7: return 'اركب الطاكسي ووصل الزبائن ' + Math.min(data.fares, 3) + '/3';
+      case 8: return 'رجع للدار وفرح يماك';
+      case 9: return 'لاقي صاحبك سليم في تيشي';
+      case 10: return 'روح للميناء عند عمي الطاهر';
+      default: return 'الفصل الأول كمل. عيش حياتك';
+    }
+  }
+  function message() {
+    if (data.step >= 11) return 'يما: ما تبطاش، العشا سخون.';
+    if (data.step >= 9) return 'سليم: راني في تيشي، أرواح.';
+    if (data.step >= 6) return 'القهواجي: عندي ليك خدمة.';
+    return 'يما: رد بالك على روحك.';
+  }
+
+  // Story actions
+  const actBed = () => {
+    if (data.step === 0) { player.pose = 'stand'; advance(0); return; }
+    data.energy = 100; data.hour = 7; say(null, 'رقدت مليح. صباح جديد.');
+  };
+  const actMother = () => {
+    if (data.step === 8) say(() => advance(8), 'يما: ربي يبارك وليدي، أول خلصة!', 'فاتح: هذي غير البداية يما.');
+    else if (data.step === 1) say(() => advance(1), 'يما: صباح الخير وليدي، رقدت مليح؟', 'فاتح: الحمد لله يما.', 'يما: الفطور واجد، أرواح تفطر.');
+    else say(null, 'يما: رد بالك على روحك.');
+  };
+  const actTable = () => {
+    if (data.step < 2) { say(null, 'مزال ما وجدش الفطور.'); return; }
+    player.pose = 'sit'; data.hunger = 100; data.thirst = 100;
+    say(() => { player.pose = 'stand'; advance(2); }, 'يما: كول الكسرة والزيت، صحة.', 'فاتح: يعطيك الصحة يما.');
+  };
+  const actFather = () => {
+    if (data.step === 3) say(() => advance(3), 'بابا: يا فاتح، لازم تحوس على خدمة.', 'فاتح: اليوم نروح نسقسي في الحوانت.', 'بابا: إن شاء الله ربي يوفقك يا ولدي.');
+    else say(null, 'بابا: واش راك يا ولدي؟');
+  };
+  const actDoor = (goOut) => {
+    if (goOut && data.step < 4) { say(null, 'مزال ما تخرجش، كمل شغلك في الدار.'); return; }
+    data.outside = goOut;
+    warpPlayer(goOut ? STREET_SPAWN : HOME_SPAWN);
+    if (goOut) advance(4);
+    save();
+  };
+  const actFriend = () => {
+    if (data.step === 9) say(() => advance(9), 'سليم: وين راك يا خو؟ سمعت وليت طاكسيور!', 'فاتح: شوية شوية.', 'سليم: عمي الطاهر في الميناء يحوس عليك.');
+    else say(null, 'سليم: البحر اليوم شباب.');
+  };
+  const actFisher = () => {
+    if (data.step === 10) say(() => { data.money += 1000; Sfx.coin(); advance(10); }, 'عمي الطاهر: باباك صاحبي من زمان.', 'عمي الطاهر: هاك 1000 دج، وارجعلي كي تحتاج خدمة.');
+    else say(null, 'عمي الطاهر: الصبر يا وليدي، كيما في الصيد.');
+  };
+  const actFridge = () => { data.thirst = 100; say(null, 'شربت ما بارد.'); };
+  const actShop = (id, answer) => {
+    if (data.step === 6 && id === 1) say(() => advance(6), 'القهواجي: عندي طاكسي واقف برا، تخدم عليه؟', 'فاتح: إيه، ربي يعيشك.');
+    else if (data.step === 5) {
+      data.shops |= (1 << id);
+      say(() => { if (bits(data.shops) === 3) advance(5); }, 'فاتح: السلام عليكم، كاين خدمة؟', answer);
+    } else if (data.money >= 50) {
+      data.money -= 50; data.hunger = Math.min(100, data.hunger + 25); data.thirst = Math.min(100, data.thirst + 25);
+      Sfx.coin(); say(null, 'شريت خبز وما بـ 50 دج.');
+    } else say(null, 'ما عندكش دراهم.');
+  };
+  function bank(amount) {
+    if (amount > 0 ? data.money < amount : data.bank < -amount) return;
+    data.money -= amount; data.bank += amount; Sfx.coin(); haptic('light'); save();
+  }
+
+  // Build World (matches World.cs coordinates)
+  const homeGroup = new THREE.Group(); scene.add(homeGroup);
+  const streetGroup = new THREE.Group(); scene.add(streetGroup);
+
+  // Apartment
+  box(homeGroup, 0, -0.1, 0, 14, 0.2, 12, COLORS.floor, false);
+  lineWall(homeGroup, -7, -6, 7, -6, false); lineWall(homeGroup, -7, -6, -7, 6, false); lineWall(homeGroup, 7, -6, 7, 0, false);
+  lineWall(homeGroup, -7, 6, 3, 6, false); lineWall(homeGroup, 3, 6, 7, 6, false, 1); lineWall(homeGroup, 7, 0, 7, 6, false, 1);
+  lineWall(homeGroup, -7, 0, -3, 0, true); lineWall(homeGroup, -3, 0, -2, 0, false); lineWall(homeGroup, -2, 0, 3, 0, true); lineWall(homeGroup, 3, 0, 7, 0, true);
+  lineWall(homeGroup, -2, -6, -2, 0, true); lineWall(homeGroup, 3, -6, 3, 0, true);
+  lineWall(homeGroup, -3, 0, -3, 6, true); lineWall(homeGroup, 3, 0, 3, 6, true);
+  // Fatih's room
+  box(homeGroup, -6, 0.25, -3, 1.3, 0.5, 2.2, COLORS.blue);
+  box(homeGroup, -3, 0.4, -5.5, 1.4, 0.8, 0.5, COLORS.wood);
+  box(homeGroup, -3, 1.05, -5.5, 0.8, 0.5, 0.06, COLORS.dark);
+  addSpot(-5.3, -3, 'الفراش', actBed);
+  // Living room
+  box(homeGroup, 0.5, 0.02, -2.8, 3, 0.02, 2.4, COLORS.red, false);
+  box(homeGroup, -1.2, 0.4, -2.8, 0.9, 0.8, 2.4, COLORS.red);
+  box(homeGroup, 0.5, 0.225, -2.8, 0.8, 0.45, 1.2, COLORS.wood);
+  box(homeGroup, 2.6, 0.3, -2.8, 0.5, 0.6, 1.6, COLORS.wood);
+  box(homeGroup, 2.6, 1, -2.8, 0.08, 0.7, 1.2, COLORS.dark);
+  box(homeGroup, 0.5, 1.1, -5.85, 1.2, 2.2, 0.1, COLORS.wood);
+  makePerson(homeGroup, 0.4, -1.2, COLORS.grey, COLORS.grey, COLORS.dark, true).root.rotation.y = Math.PI;
+  addSpot(0.4, -1.6, 'بابا', actFather);
+  addSpot(0.5, -5.3, 'أخرج', () => actDoor(true));
+  // Parents' room
+  box(homeGroup, 5.8, 0.25, -3.5, 1.3, 0.5, 2.2, COLORS.green);
+  box(homeGroup, 5, 1, -5.6, 2, 2, 0.6, COLORS.wood);
+  // Kitchen
+  box(homeGroup, -2.4, 0.9, 5.4, 0.8, 1.8, 0.7, COLORS.white);
+  box(homeGroup, 0.8, 0.45, 5.6, 3.6, 0.9, 0.6, COLORS.wood);
+  box(homeGroup, 0.8, 0.92, 5.6, 3.6, 0.05, 0.65, COLORS.grey);
+  box(homeGroup, 0.5, 0.225, 3, 0.8, 0.45, 1.2, COLORS.white);
+  makePerson(homeGroup, 1.9, 4.6, 0xbf6680, COLORS.grey, COLORS.white, true).root.rotation.y = 220 * Math.PI / 180;
+  addSpot(1.6, 4.2, 'يما', actMother);
+  addSpot(0.5, 2.2, 'طاولة الفطور', actTable);
+  addSpot(-2.2, 4.6, 'الثلاجة', actFridge);
+  // Bathroom & balcony
+  box(homeGroup, -6.5, 0.25, 5.2, 0.5, 0.5, 0.7, COLORS.white);
+  box(homeGroup, -4.5, 0.8, 5.7, 0.7, 0.15, 0.45, COLORS.white);
+  box(homeGroup, -6.3, 0.05, 1.3, 1.2, 0.1, 1.2, COLORS.blue, false);
+  box(homeGroup, 5.5, 0.4, 4.5, 0.6, 0.8, 0.6, COLORS.wood);
+  sph(homeGroup, 5.5, 1.05, 4.5, 0.6, 0.6, 0.6, COLORS.green);
+
+  // Béjaïa street, Port, Tichy
+  box(streetGroup, 206, -0.1, 30, 30, 0.2, 100, COLORS.asphalt, false);
+  box(streetGroup, 208, 0.01, 30, 8, 0.02, 100, COLORS.dark, false);
+  for (let z = -16; z < 78; z += 5) box(streetGroup, 208, 0.03, z, 0.15, 0.01, 2, COLORS.white, false);
+  box(streetGroup, 260, -0.6, 110, 76, 0.2, 360, COLORS.sea, false);
+  lineWall(streetGroup, 191, -20, 221, -20, false, 1);
+  lineWall(streetGroup, 191, 240, 221, 240, false, 1);
+  lineWall(streetGroup, 221, -20, 221, 240, false, 1);
+  lineWall(streetGroup, 191, -20, 191, 240, false, 1);
+  // Gouraya hills
+  [[135,150,90,55],[150,225,70,40],[120,60,80,35]].forEach(([x,z,r,h]) => sph(streetGroup, x, 0, z, r, h, r, COLORS.green));
+  box(streetGroup, 206, -0.1, 160, 30, 0.2, 160, COLORS.asphalt, false);
+  box(streetGroup, 208, 0.01, 160, 8, 0.02, 160, COLORS.dark, false);
+  // Port
+  for (let i = 0; i < 5; i++) {
+    box(streetGroup, 217, 1.2, 92 + i * 7, 3, 2.4, 5, i % 2 === 0 ? COLORS.red : COLORS.blue);
+    box(streetGroup, 227, 0, 90 + i * 9, 3, 1, 6, COLORS.white, false);
+  }
+  box(streetGroup, 219, 6, 130, 0.8, 12, 0.8, COLORS.yellow);
+  box(streetGroup, 224, 12, 130, 12, 0.6, 0.6, COLORS.yellow, false);
+  makePerson(streetGroup, 199, 115, COLORS.blue, COLORS.dark, COLORS.grey).root.rotation.y = Math.PI / 2;
+  addSpot(200, 115, 'عمي الطاهر - الميناء', actFisher);
+  // Tichy
+  box(streetGroup, 197, 0.02, 205, 12, 0.03, 60, COLORS.sand, false);
+  for (let i = 0; i < 6; i++) {
+    const z = 180 + i * 10;
+    box(streetGroup, 195, 1, z, 0.08, 2, 0.08, COLORS.wood);
+    sph(streetGroup, 195, 2.1, z, 2.4, 0.5, 2.4, i % 2 === 0 ? COLORS.red : COLORS.blue);
+  }
+  makePerson(streetGroup, 199, 200, COLORS.dark, COLORS.blue, COLORS.dark).root.rotation.y = Math.PI / 2;
+  addSpot(200, 200, 'سليم - تيشي', actFriend);
+  // Buildings & Palms
+  for (let i = 0; i < 10; i++) {
+    const z = -14 + i * 10, h = 8 + (i * 7 % 3) * 3;
+    box(streetGroup, 193, h / 2, z, 4, h, 8.5, i % 2 === 0 ? COLORS.wall : COLORS.white);
+    box(streetGroup, 193, h + 0.2, z, 4.4, 0.4, 8.9, COLORS.roof, false);
+    for (let y = 4; y < h; y += 3)
+      for (let w = -1; w <= 1; w++) box(streetGroup, 195.05, y, z + w * 2.6, 0.1, 1.3, 1.1, COLORS.blue, false);
+    box(streetGroup, 202.8, 2, z + 5, 0.4, 4, 0.4, COLORS.wood);
+    sph(streetGroup, 202.8, 4.3, z + 5, 2.2, 0.9, 2.2, COLORS.green);
+  }
+  // Shops
+  const shopNames = ['حانوت المواد الغذائية', 'القهوة', 'المخبزة'];
+  const shopAnswers = [
+    'مول الحانوت: والله ما كاين ضرك، دور من بعد.',
+    'القهواجي: خلي نومروك، نعيطولك.',
+    'الخباز: أرواح غدوة الصباح نجربوك.'
+  ];
+  for (let i = 0; i < 3; i++) {
+    const id = i, z = 6 + i * 20;
+    const c = i === 0 ? COLORS.blue : i === 1 ? COLORS.green : COLORS.red;
+    box(streetGroup, 195.1, 1.2, z, 0.15, 2.4, 2.4, COLORS.dark, false);
+    box(streetGroup, 195.7, 2.7, z, 1.4, 0.25, 4, c, false);
+    makePerson(streetGroup, 195.8, z - 1.4, c, COLORS.dark, COLORS.dark).root.rotation.y = Math.PI / 2;
+    addSpot(196.5, z, shopNames[i], () => actShop(id, shopAnswers[id]));
+  }
+  box(streetGroup, 195.1, 1.2, -4, 0.15, 2.4, 1.6, COLORS.wood, false);
+  addSpot(196.2, -4, 'الدار', () => actDoor(false));
+
+  // Moving traffic & pedestrians
+  for (let i = 0; i < 4; i++) {
+    const car = new THREE.Group(); streetGroup.add(car);
+    box(car, 0, 0.6, 0, 1.8, 0.6, 4, COLORS.yellow, false);
+    box(car, 0, 1.15, -0.2, 1.6, 0.55, 2, COLORS.yellow, false);
+    const north = i % 2 === 0;
+    const ax = north ? 210 : 206, az = north ? -17 : 237, bz = north ? 237 : -17;
+    car.rotation.y = north ? 0 : Math.PI;
+    movers.push({ obj: car, ax, az, bx: ax, bz, speed: 7, t: i * 0.25, rig: null });
+  }
+  for (let i = 0; i < 6; i++) {
+    const ped = makePerson(streetGroup, 0, 0, i % 2 === 0 ? COLORS.dark : COLORS.grey, COLORS.blue, COLORS.dark);
+    ped.speed = 1.3;
+    const x = 198 + (i % 3) * 1.3;
+    movers.push({ obj: ped.root, ax: x, az: -17, bx: x, bz: 76, speed: 1.3, t: i / 6, rig: ped });
+  }
+
+  // Player & Drivable vehicles
+  const player = makePerson(scene, 0, 0, 0xf2f2f2, 0x101012, 0x0d1f10);
+  function createVehicle(x, z, color, isTaxi) {
+    const root = new THREE.Group();
+    root.position.set(x, 0, z);
+    scene.add(root);
+    box(root, 0, 0.65, 0, 1.8, 0.6, 4, color, false);
+    box(root, 0, 1.15, -0.2, 1.6, 0.55, 2, color, false);
+    if (isTaxi) box(root, 0, 1.52, -0.2, 0.5, 0.18, 0.2, COLORS.white, false);
+    for (const wx of [-0.88, 0.88])
+      for (const wz of [-1.3, 1.35])
+        sph(root, wx, 0.36, wz, 0.3, 0.72, 0.72, COLORS.dark);
+    const v = { root, speed: 0, isTaxi, spot: null };
+    v.spot = { x: x - 1.6, z, label: isTaxi ? 'اركب الطاكسي' : 'اركب السيارة', act: () => enterVehicle(v) };
+    spots.push(v.spot);
+    return v;
+  }
+  const taxi = createVehicle(204, -8, COLORS.yellow, true);
+  const family = createVehicle(204, 30, COLORS.white, false);
+
+  // Taxi beacon
+  const beacon = new THREE.Mesh(cylGeo, mat(COLORS.yellow));
+  beacon.scale.set(1.2, 8, 1.2);
+  beacon.visible = false;
+  scene.add(beacon);
+
+  // Rain drops (Weather)
+  const rainGroup = new THREE.Group(); scene.add(rainGroup);
+  const rainDrops = [];
+  const dropGeo = new THREE.BoxGeometry(0.03, 0.55, 0.03);
+  const dropMat = mat(0xb3ccff);
+  for (let i = 0; i < 90; i++) {
+    const d = new THREE.Mesh(dropGeo, dropMat);
+    d.position.set((Math.random() - 0.5) * 24, Math.random() * 10, (Math.random() - 0.5) * 24);
+    rainGroup.add(d); rainDrops.push(d);
+  }
+  rainGroup.visible = false;
+
+  // Collision helper
+  function hitsSolid(x, z, r, y = 0.9) {
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (y < c.minY || y > c.maxY) continue;
+      if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return true;
+    }
+    return false;
+  }
+  function warpPlayer(p) {
+    player.root.position.set(p.x, p.y, p.z);
+    playerVy = 0;
+  }
+  function exitPoint(v) {
+    const rx = Math.cos(v.root.rotation.y), rz = -Math.sin(v.root.rotation.y);
+    for (const s of [-1.8, 1.8]) {
+      const ex = v.root.position.x + rx * s, ez = v.root.position.z + rz * s;
+      if (!hitsSolid(ex, ez, 0.35)) return { x: ex, z: ez };
+    }
+    return { x: v.root.position.x, z: v.root.position.z };
+  }
+  function enterVehicle(v) {
+    driving = v;
+    player.root.visible = false;
+    haptic('medium');
+    Sfx.ensure();
+  }
+  function leaveVehicle() {
+    if (!driving || Math.abs(driving.speed) > 1.8) return;
+    const ep = exitPoint(driving);
+    driving.speed = 0;
+    driving = null;
+    player.root.visible = true;
+    warpPlayer({ x: ep.x, y: 0.1, z: ep.z });
+    Sfx.setEngine(false, 0);
+    haptic('light');
+  }
+
+  function pickFare(i) { fareIndex = i % TAXI_STOPS.length; fareTarget = TAXI_STOPS[fareIndex]; }
+
+  function beginGame(load) {
+    Sfx.ensure();
+    if (driving) { driving.speed = 0; driving = null; player.root.visible = true; Sfx.setEngine(false, 0); }
+    data = defaultData();
+    if (load && hasSave()) {
+      try { Object.assign(data, JSON.parse(localStorage.getItem(SAVE_KEY))); } catch (_) {}
+    }
+    taxi.root.position.set(data.carX, 0, data.carZ);
+    taxi.root.rotation.y = data.carYaw || 0;
+    taxi.speed = 0;
+    family.root.position.set(204, 0, 30);
+    family.root.rotation.y = 0;
+    family.speed = 0;
+    carrying = false; pickFare(0);
+    lines = []; afterTalk = null; phoneOpen = false;
+    warpPlayer({ x: data.posX, y: data.posY || 0.1, z: data.posZ });
+    player.pose = data.step === 0 ? 'lie' : 'stand';
+    playing = true;
+    document.getElementById('menu').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('btns').classList.remove('hidden');
+    document.getElementById('touch-zone').classList.remove('hidden');
+    updateDialogue();
+    if (data.step === 0) say(null, 'فاتح: صباح الخير... لازم نوض.');
+    haptic('medium');
+  }
+
+  // Input (touch + keyboard)
+  const keys = {};
+  const pad = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, run: false, jump: false, brake: false };
+  let moveId = null, lookId = null, originX = 0, originY = 0, lastLX = 0, lastLY = 0;
+  const stickEl = document.getElementById('stick');
+  const knobEl = document.getElementById('knob');
+  const touchZone = document.getElementById('touch-zone');
+
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'KeyE') interact();
+    if (e.code === 'Space') { pad.jump = true; if (driving) pad.brake = true; }
+  });
+  window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+    if (e.code === 'Space') pad.brake = false;
+  });
+
+  function startTouch(id, x, y) {
+    if (!playing || phoneOpen || lines.length) return;
+    if (x < window.innerWidth * 0.45 && moveId === null) {
+      moveId = id; originX = x; originY = y;
+      stickEl.style.left = x + 'px'; stickEl.style.top = y + 'px';
+      knobEl.style.transform = 'translate(-50%,-50%)';
+      stickEl.classList.remove('hidden');
+    } else if (lookId === null) {
+      lookId = id; lastLX = x; lastLY = y;
+    }
+  }
+  function moveTouch(id, x, y) {
+    if (id === moveId) {
+      const dx = x - originX, dy = y - originY;
+      const dist = Math.hypot(dx, dy), max = 48;
+      const cx = dist > max ? dx / dist * max : dx;
+      const cy = dist > max ? dy / dist * max : dy;
+      knobEl.style.transform = `translate(calc(-50% + ${cx}px), calc(-50% + ${cy}px))`;
+      pad.moveX = cx / max; pad.moveY = -cy / max;
+    } else if (id === lookId) {
+      pad.lookX += (x - lastLX) * 0.006;
+      pad.lookY += (y - lastLY) * 0.005;
+      lastLX = x; lastLY = y;
+    }
+  }
+  function endTouch(id) {
+    if (id === moveId) { moveId = null; pad.moveX = 0; pad.moveY = 0; stickEl.classList.add('hidden'); }
+    if (id === lookId) lookId = null;
+  }
+
+  touchZone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) startTouch(t.identifier, t.clientX, t.clientY);
+  }, { passive: false });
+  touchZone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) moveTouch(t.identifier, t.clientX, t.clientY);
+  }, { passive: false });
+  touchZone.addEventListener('touchend', e => { for (const t of e.changedTouches) endTouch(t.identifier); });
+  touchZone.addEventListener('touchcancel', e => { for (const t of e.changedTouches) endTouch(t.identifier); });
+
+  let mouseDown = false;
+  touchZone.addEventListener('mousedown', e => { mouseDown = true; startTouch('m', e.clientX, e.clientY); });
+  window.addEventListener('mousemove', e => { if (mouseDown) moveTouch('m', e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { if (mouseDown) { mouseDown = false; endTouch('m'); } });
+
+  function interact() {
+    if (!playing) return;
+    if (lines.length) { nextLine(); return; }
+    if (phoneOpen) return;
+    if (driving) { leaveVehicle(); return; }
+    if (nearSpot) { haptic('light'); nearSpot.act(); }
+  }
+
+  // UI buttons
+  document.getElementById('btn-new').onclick = () => beginGame(false);
+  const loadBtn = document.getElementById('btn-load');
+  loadBtn.disabled = !hasSave();
+  loadBtn.onclick = () => { if (hasSave()) beginGame(true); };
+  document.getElementById('dialogue').onclick = () => nextLine();
+  document.getElementById('btn-act').onclick = interact;
+  const runBtn = document.getElementById('btn-run');
+  runBtn.addEventListener('touchstart', e => { e.preventDefault(); pad.run = true; runBtn.classList.add('active'); });
+  runBtn.addEventListener('touchend', () => { pad.run = false; runBtn.classList.remove('active'); });
+  runBtn.addEventListener('mousedown', () => { pad.run = true; runBtn.classList.add('active'); });
+  window.addEventListener('mouseup', () => { pad.run = false; runBtn.classList.remove('active'); });
+  const jumpBtn = document.getElementById('btn-jump');
+  jumpBtn.addEventListener('touchstart', e => { e.preventDefault(); if (driving) pad.brake = true; else pad.jump = true; jumpBtn.classList.add('active'); });
+  jumpBtn.addEventListener('touchend', () => { pad.brake = false; jumpBtn.classList.remove('active'); });
+  jumpBtn.addEventListener('mousedown', () => { if (driving) pad.brake = true; else pad.jump = true; jumpBtn.classList.add('active'); });
+  window.addEventListener('mouseup', () => { pad.brake = false; jumpBtn.classList.remove('active'); });
+
+  document.getElementById('btn-phone').onclick = () => {
+    if (!playing || lines.length) return;
+    phoneOpen = true; updatePhone();
+    document.getElementById('phone').classList.remove('hidden');
+    haptic('light');
+  };
+  document.getElementById('ph-close').onclick = () => { phoneOpen = false; document.getElementById('phone').classList.add('hidden'); };
+  document.getElementById('ph-dep').onclick = () => { bank(500); updatePhone(); };
+  document.getElementById('ph-wd').onclick = () => { bank(-500); updatePhone(); };
+  document.getElementById('ph-save').onclick = () => { save(); toast('تم حفظ اللعبة'); haptic('success'); };
+
+  function updatePhone() {
+    document.getElementById('ph-obj').textContent = objective();
+    document.getElementById('ph-msg').textContent = message();
+    document.getElementById('ph-wd').textContent = `اسحب 500 دج (الرصيد ${data.bank})`;
+  }
+  function updateDialogue() {
+    const d = document.getElementById('dialogue');
+    if (lines.length) {
+      document.getElementById('dlg-txt').textContent = lines[0];
+      d.classList.remove('hidden');
+    } else d.classList.add('hidden');
+  }
+
+  // Radar
+  const radarCtx = document.getElementById('radar').getContext('2d');
+  let nearSpot = null;
+
+  function drawRadar(px, pz, jobsActive) {
+    radarCtx.clearRect(0, 0, 112, 112);
+    radarCtx.fillStyle = 'rgba(0,0,0,0.25)';
+    radarCtx.fillRect(0, 0, 112, 112);
+    const sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
+    for (const sp of spots) {
+      const dx = sp.x - px, dz = sp.z - pz;
+      const rx = -dx * cosY + dz * sinY, rz = dx * sinY + dz * cosY;
+      const qx = 56 + rx * 2.6, qy = 56 - rz * 2.6;
+      if (qx > 4 && qx < 108 && qy > 4 && qy < 108) {
+        radarCtx.fillStyle = '#ffd43b';
+        radarCtx.fillRect(qx - 3.5, qy - 3.5, 7, 7);
+      }
+    }
+    if (jobsActive) {
+      const dx = fareTarget.x - px, dz = fareTarget.z - pz;
+      let rx = (-dx * cosY + dz * sinY) * 2.6, rz = (dx * sinY + dz * cosY) * 2.6;
+      const len = Math.hypot(rx, rz);
+      if (len > 48) { rx = rx / len * 48; rz = rz / len * 48; }
+      radarCtx.fillStyle = '#ff3b30';
+      radarCtx.beginPath(); radarCtx.arc(56 + rx, 56 - rz, 5, 0, Math.PI * 2); radarCtx.fill();
+    }
+    radarCtx.fillStyle = '#fff';
+    radarCtx.beginPath(); radarCtx.arc(56, 56, 3.8, 0, Math.PI * 2); radarCtx.fill();
+  }
+
+  // Main Loop
+  let lastT = performance.now();
+  function lerpColorHex(a, b, t) {
+    const ca = new THREE.Color(a), cb = new THREE.Color(b);
+    return ca.lerp(cb, t);
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    const time = now / 1000;
+
+    // Input merge
+    let mx = pad.moveX, my = pad.moveY;
+    const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    const ky = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    if (kx || ky) { const l = Math.hypot(kx, ky); mx = kx / l; my = ky / l; }
+    const running = pad.run || keys.ShiftLeft || keys.ShiftRight;
+
+    // Day/night sun & sky
+    const day = Math.max(0, Math.min(1, Math.sin((data.hour - 6) / 14 * Math.PI)));
+    sun.intensity = 0.25 + day * 0.95;
+    sun.position.set(Math.cos(data.hour * 0.26) * 60, 20 + day * 70, 30);
+    ambient.color.copy(lerpColorHex(0x2e334d, 0xa8aab0, day));
+    let sky = lerpColorHex(0x0a1021, 0x80b8eb, day);
+    if (raining) sky.lerp(new THREE.Color(0x7c8085), 0.7);
+    scene.background.copy(sky);
+    scene.fog.color.copy(sky);
+
+    if (playing) {
+      data.hour = (data.hour + dt / 60) % 24;
+      data.hunger = Math.max(0, data.hunger - dt * 0.12);
+      data.thirst = Math.max(0, data.thirst - dt * 0.18);
+      data.energy = Math.max(0, data.energy - dt * 0.06);
+      if (data.hunger <= 0 || data.thirst <= 0) data.health = Math.max(10, data.health - dt);
+      else data.health = Math.min(100, data.health + dt * 0.5);
+      if ((saveTimer += dt) > 15) { saveTimer = 0; save(); }
+      if ((weatherNext -= dt) <= 0) {
+        raining = !raining;
+        weatherNext = raining ? 40 + Math.random() * 50 : 120 + Math.random() * 180;
+      }
+
+      // Movers
+      const px0 = player.root.position.x, pz0 = player.root.position.z;
+      for (const m of movers) {
+        const dx = px0 - m.obj.position.x, dz = pz0 - m.obj.position.z;
+        const d = Math.hypot(dx, dz);
+        const dirLen = Math.hypot(m.bx - m.ax, m.bz - m.az) || 1;
+        const fx = (m.bx - m.ax) / dirLen, fz = (m.bz - m.az) / dirLen;
+        const dot = d > 0.01 ? (dx * fx + dz * fz) / d : 0;
+        if (!(d < 6 && dot > 0.7)) {
+          m.t = (m.t + m.speed * dt / dirLen) % 1;
+          m.obj.position.set(m.ax + (m.bx - m.ax) * m.t, 0, m.az + (m.bz - m.az) * m.t);
+        }
+        if (m.rig) animateRig(m.rig, dt, time);
+      }
+
+      // Update camera yaw/pitch
+      camYaw -= pad.lookX;
+      camPitch = Math.max(0.12, Math.min(1.25, camPitch + pad.lookY));
+      pad.lookX = 0; pad.lookY = 0;
+
+      // Vehicle spots track vehicles
+      taxi.spot.x = taxi.root.position.x - Math.cos(taxi.root.rotation.y) * 1.6;
+      taxi.spot.z = taxi.root.position.z + Math.sin(taxi.root.rotation.y) * 1.6;
+      family.spot.x = family.root.position.x - Math.cos(family.root.rotation.y) * 1.6;
+      family.spot.z = family.root.position.z + Math.sin(family.root.rotation.y) * 1.6;
+
+      if (driving) {
+        const inpY = lines.length ? 0 : my;
+        const inpX = lines.length ? 0 : mx;
+        if (pad.brake) driving.speed = Math.sign(driving.speed) * Math.max(0, Math.abs(driving.speed) - 18 * dt);
+        else if (Math.abs(inpY) > 0.15) {
+          const target = inpY * (inpY > 0 ? 14 : 4);
+          const rate = driving.speed * inpY < 0 ? 18 : 7;
+          driving.speed += Math.max(-rate * dt, Math.min(rate * dt, target - driving.speed));
+        } else {
+          driving.speed = Math.sign(driving.speed) * Math.max(0, Math.abs(driving.speed) - 2.5 * dt);
+        }
+        const steer = Math.max(-1, Math.min(1, driving.speed / 4));
+        driving.root.rotation.y -= inpX * 1.3 * steer * dt;
+        const step = driving.speed * dt;
+        const nx = driving.root.position.x + Math.sin(driving.root.rotation.y) * step;
+        const nz = driving.root.position.z + Math.cos(driving.root.rotation.y) * step;
+        if (hitsSolid(nx, nz, 1.0)) driving.speed = 0;
+        else { driving.root.position.x = nx; driving.root.position.z = nz; }
+        player.root.position.set(driving.root.position.x, 0.1, driving.root.position.z);
+        camYaw += (driving.root.rotation.y - camYaw) * Math.min(1, 3 * dt);
+        Sfx.setEngine(true, Math.abs(driving.speed) / 14);
+        document.getElementById('speedo').textContent = Math.round(Math.abs(driving.speed) * 3.6) + ' km/h';
+        document.getElementById('speedo').classList.remove('hidden');
+      } else {
+        document.getElementById('speedo').classList.add('hidden');
+        Sfx.setEngine(false, 0);
+        const free = !lines.length && !phoneOpen && player.pose === 'stand';
+        const spd = running && data.energy > 5 ? 5 : 2.2;
+        if (free && (Math.abs(mx) > 0.05 || Math.abs(my) > 0.05)) {
+          const sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
+          const dx = -mx * cosY + my * sinY;
+          const dz = mx * sinY + my * cosY;
+          const nx = player.root.position.x + dx * spd * dt;
+          const nz = player.root.position.z + dz * spd * dt;
+          if (!hitsSolid(nx, player.root.position.z, 0.32)) player.root.position.x = nx;
+          if (!hitsSolid(player.root.position.x, nz, 0.32)) player.root.position.z = nz;
+          playerYaw = Math.atan2(dx, dz);
+          player.root.rotation.y = playerYaw;
+          player.speed = Math.hypot(dx, dz) * spd;
+          if (playerGrounded && (stepTimer -= dt) <= 0) { Sfx.step(); stepTimer = 1.2 / Math.max(player.speed, 1); }
+        } else player.speed = 0;
+
+        if (free && pad.jump && playerGrounded) { playerVy = 5; playerGrounded = false; }
+        pad.jump = false;
+        playerVy -= 14 * dt;
+        player.root.position.y += playerVy * dt;
+        if (player.root.position.y <= 0.1) { player.root.position.y = 0.1; playerVy = 0; playerGrounded = true; }
+        animateRig(player, dt, time);
+      }
+
+      // Taxi jobs
+      const jobsActive = data.step >= 7 && driving === taxi;
+      beacon.visible = jobsActive;
+      if (jobsActive) {
+        beacon.position.set(fareTarget.x, 4, fareTarget.z);
+        const dist = Math.hypot(taxi.root.position.x - fareTarget.x, taxi.root.position.z - fareTarget.z);
+        if (dist <= 6 && Math.abs(taxi.speed) <= 1.2 && !lines.length) {
+          if (!carrying) {
+            carrying = true; fareFrom = fareTarget;
+            pickFare(fareIndex + 2 + (data.fares % 2));
+            say(null, 'الزبون: سلام خويا، وصلني للبلاصة الصفرا.');
+            haptic('medium');
+          } else {
+            carrying = false;
+            const dFare = Math.hypot(fareFrom.x - fareTarget.x, fareFrom.z - fareTarget.z);
+            const pay = 100 + Math.round(dFare * 2);
+            data.money += pay; data.fares++;
+            Sfx.coin(); haptic('success');
+            say(() => { if (data.fares >= 3) advance(7); }, 'الزبون: يعطيك الصحة، هاك ' + pay + ' دج.');
+            pickFare(fareIndex + 1);
+          }
+        }
+      }
+
+      // Weather rain follow
+      rainGroup.visible = raining && data.outside;
+      if (rainGroup.visible) {
+        const cx = player.root.position.x, cz = player.root.position.z;
+        for (const d of rainDrops) {
+          d.position.y -= 14 * dt;
+          if (d.position.y < 0 || Math.abs(d.position.x - cx) > 12 || Math.abs(d.position.z - cz) > 12) {
+            d.position.set(cx + (Math.random() - 0.5) * 24, 1 + Math.random() * 10, cz + (Math.random() - 0.5) * 24);
+          }
+        }
+      }
+
+      // Nearest spot
+      nearSpot = null; let best = 2.0;
+      const px = player.root.position.x, pz = player.root.position.z;
+      for (const s of spots) {
+        const d = Math.hypot(s.x - px, s.z - pz);
+        if (d < best) { best = d; nearSpot = s; }
+      }
+
+      // Camera chase
+      const camDist = driving ? 8.2 : 4.6;
+      const pivX = px, pivY = player.root.position.y + 1.6, pivZ = pz;
+      const cx = pivX - Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+      const cy = pivY + Math.sin(camPitch) * camDist;
+      const cz = pivZ - Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+      camera.position.set(cx, Math.max(0.8, cy), cz);
+      camera.lookAt(pivX, pivY, pivZ);
+
+      // HUD update
+      document.getElementById('objective').textContent = objective();
+      document.getElementById('money').textContent = data.money + ' دج';
+      const hh = Math.floor(data.hour), mm = Math.floor((data.hour % 1) * 60);
+      document.getElementById('clock').textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+      document.getElementById('b-health').style.width = data.health + '%';
+      document.getElementById('b-energy').style.width = data.energy + '%';
+      document.getElementById('b-hunger').style.width = data.hunger + '%';
+      document.getElementById('b-thirst').style.width = data.thirst + '%';
+      const pr = document.getElementById('prompt');
+      if (!driving && nearSpot && !lines.length && !phoneOpen) { pr.textContent = nearSpot.label; pr.classList.remove('hidden'); }
+      else pr.classList.add('hidden');
+      document.getElementById('btn-act').textContent = driving ? 'انزل' : 'تفاعل';
+      document.getElementById('btn-jump').textContent = driving ? 'فران' : 'نقز';
+      drawRadar(px, pz, jobsActive);
+    } else {
+      // Menu camera orbiting Béjaïa street gently
+      const a = time * 0.14;
+      camera.position.set(206 + Math.sin(a) * 18, 9, 10 + Math.cos(a) * 24);
+      camera.lookAt(204, 2, 20);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  window.addEventListener('pagehide', save);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
